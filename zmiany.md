@@ -4,6 +4,21 @@ Co wnosi i co poprawia każda wersja, od najnowszej. Numer bieżący: `Wersja` w
 (stopka interfejsu). Wpis powstaje w tej samej zmianie co podbicie wersji. Piszemy, co widzi użytkownik albo
 programista, bez listy plików.
 
+## 0.3 (2026-12-04)
+
+**Nowe**
+- Szybkie pobieranie (wiele połączeń): pierwsza pozycja „Pobierz przez…” dla plików od 20 MB w Chrome i Edge.
+  Plik ściągany w kawałkach po 8 MB równolegle (4, 6, 8 albo 12 połączeń), z ponawianiem kawałków i Anuluj.
+  Na dalekich trasach (np. przez WireGuard za granicę) wielokrotnie szybsze niż jedno połączenie.
+- Kawałki jednego pobrania to na Pulpicie i w Dzienniku jedno pobieranie z łączną prędkością.
+- Strona „Test łącza”: prędkość jednym i ośmioma połączeniami oraz opóźnienie, z podpowiedzią, co pomoże
+  (szybkie pobieranie albo MTU w WireGuard), i wynikiem do skopiowania.
+- START.bat sam pobiera Go i Node (z paskiem postępu), buduje i uruchamia program.
+
+**Poprawione**
+- Pobieranie jednym połączeniem ok. 12% szybsze (większy bufor wysyłania).
+- Vite 8 i wtyczka Svelte 7, nowe akcje GitHub.
+
 ## 0.2 (2026-11-28)
 
 **Nowe**

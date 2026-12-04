@@ -35,6 +35,8 @@
       podtytul: 'Przeglądanie, pobieranie i wgrywanie plików', opis: 'Udostępnione foldery' },
     { klucz: 'dziennik', etykieta: 'Dziennik', ikona: 'dziennik', plik: 'Dziennik', tylkoAdmin: false,
       podtytul: 'Historia pobrań i statystyki', opis: 'Kto, co i kiedy pobrał' },
+    { klucz: 'test-lacza', etykieta: 'Test łącza', ikona: 'siec', plik: 'TestLacza', tylkoAdmin: false,
+      podtytul: 'Prędkość pobierania z tego serwera do Ciebie', opis: 'Pomiar prędkości i porada' },
     { klucz: 'udostepnienia', etykieta: 'Udostępnienia', ikona: 'link', plik: 'Udostepnienia', tylkoAdmin: false,
       podtytul: 'Linki publiczne z datą ważności i hasłem', opis: 'Linki publiczne' },
     { klucz: 'kosz', etykieta: 'Kosz', ikona: 'kosz', plik: 'Kosz', tylkoAdmin: false,

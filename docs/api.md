@@ -121,3 +121,16 @@ transfery i łączny wykres prędkości z ostatnich 5 minut.
 Usługa wyłączona (pole `Monitor`/`Indeks`/`Miniatury`/`Sumy` w `Zaleznosci` = nil) = 503 `{"blad"}`. `GET /api/stan`: `wersja` = wersja wydania (`WersjaBudowy`). `GET /api/pulpit`: `udzialy[].wolne/razem` z dysku pod folderem udziału.
 
 `Probka`: `{"czas","cpu_proc","ram_uzyte","ram_razem","dysk_odczyt_bps","dysk_zapis_bps","siec":[{"interfejs","rodzaj","wysylanie_bps","odbior_bps"}],"wysylanie_bps","odbior_bps","polaczenia","transfery","gorutyny","pamiec_procesu"}`.
+
+## Szybkie pobieranie i test łącza (0.3)
+
+Na dalekich trasach (np. Polska → UK przez WireGuard) jedno połączenie TCP osiąga ułamek łącza. Interfejs może
+pobierać jeden plik wieloma równoległymi żądaniami `Range`.
+
+| metoda i adres | wejście | wyjście |
+|---|---|---|
+| `GET /api/pobierz?udzial&sciezka` z nagłówkami `Range: bytes=a-b` i **`X-Pobranie-Id: <16–64 znaki [A-Za-z0-9_-]>`** | — | `206` jak zwykle. Wszystkie żądania z tym samym `X-Pobranie-Id` (ten sam użytkownik, udział i ścieżka) to **jeden** transfer na żywo (rozmiar = cały plik, prędkość = suma kawałków) i **jeden** wpis dziennika na koniec. Koniec: gdy wysłano łącznie ≥ rozmiar pliku (`ok`) albo brak nowego kawałka przez `CzasBezczynnosciPobraniaKawalkami` (domyślnie 60 s; `przerwane`, gdy wysłano mniej). Bez nagłówka: zachowanie jak dotąd (transfer na żądanie). Zły format nagłówka = 400 |
+| `GET /api/test-lacza?bajty=N` | — | strumień `N` bajtów nieściśliwych danych (`application/octet-stream`, `Cache-Control: no-store`, bez kompresji), `N` od 1 MB do `LimitTestuLacza` (domyślnie 512 MB). Tylko zalogowani. Nie trafia do transferów ani dziennika pobrań. Limit: najwyżej `MaksRownoleglychTestowLacza` (domyślnie 16) naraz na użytkownika, nadmiar = 429 |
+
+Uzupełnienie: kawałek pobrania przerwanego przez administratora dostaje **409** do wygaśnięcia bezczynności
+(interfejs nie ponawia); ponad `MaksPobranKawalkamiNaUzytkownika` (32) aktywnych pobrań kawałkami na konto = **429**.

@@ -91,6 +91,42 @@
       "zamien": "\t\t\t\tif false {\n",
       "pakiet": "./narzedzia_dev/straznik",
       "testy": "TestJakoscCicheBledy"
+    },
+    {
+      "id": "http_kawalki_limit",
+      "opis": "Limit aktywnych pobrań kawałkami na konto (429)",
+      "plik": "wewn/http/pobrania_kawalkami.go",
+      "szukaj": ">= konfiguracja.MaksPobranKawalkamiNaUzytkownika",
+      "zamien": ">= 1<<30",
+      "pakiet": "./wewn/http",
+      "testy": "Kawalk"
+    },
+    {
+      "id": "http_kawalki_id",
+      "opis": "Odrzucenie złego X-Pobranie-Id (400)",
+      "plik": "wewn/http/pobrania_kawalkami.go",
+      "szukaj": "if !poprawneIdPobrania(id) {",
+      "zamien": "if false && !poprawneIdPobrania(id) {",
+      "pakiet": "./wewn/http",
+      "testy": "Kawalk"
+    },
+    {
+      "id": "http_kawalki_po_przerwaniu",
+      "opis": "Kawałek pobrania przerwanego przez admina nie zakłada nowego transferu (409)",
+      "plik": "wewn/http/pobrania_kawalkami.go",
+      "szukaj": "\t\treturn nil, transfery.ErrPrzerwany",
+      "zamien": "\t\ta = nil",
+      "pakiet": "./wewn/http",
+      "testy": "Kawalk"
+    },
+    {
+      "id": "http_test_lacza_limit",
+      "opis": "Limit równoległych testów łącza na konto (429)",
+      "plik": "wewn/http/test_lacza.go",
+      "szukaj": "if !s.testyLacza.zajmij(u.Login) {",
+      "zamien": "if !s.testyLacza.zajmij(u.Login) && false {",
+      "pakiet": "./wewn/http",
+      "testy": "TestLacza"
     }
   ]
 }

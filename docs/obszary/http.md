@@ -16,7 +16,9 @@ Zasady:
 4. Pobieranie: `http.ServeContent` (Range, ETag, If-None-Match, If-Modified-Since); transfer rejestrowany dopiero przy
    odpowiedzi 200/206 na GET (304/416/HEAD nie są pobraniem); bajty przez `Transfer.PiszDo`; wpis dziennika pobrania
    robi WYŁĄCZNIE callback `naKoniec` rejestru w aplikacji (jedno źródło dla HTTP i FTPS); HTTP tylko kończy transfer
-   z wynikiem ok/przerwane/blad. Wgranie: jeden transfer na cały plik (kawałki przez `Transfer.CzytajZ`), wpis dziennika „wgranie” też WYŁĄCZNIE z `naKoniec` (HTTP nie pisze własnego). `Content-Disposition` z nazwą ASCII i `filename*=UTF-8''…` (RFC 5987).
+   z wynikiem ok/przerwane/blad. Żądania z nagłówkiem `X-Pobranie-Id` to kawałki jednego pobrania: jeden transfer
+   i jeden wpis na całe pobranie (sekcja „Szybkie pobieranie i test łącza” niżej). Kopia pliku do odpowiedzi
+   buforem 256 KB (`ReadFrom` pisarza). Wgranie: jeden transfer na cały plik (kawałki przez `Transfer.CzytajZ`), wpis dziennika „wgranie” też WYŁĄCZNIE z `naKoniec` (HTTP nie pisze własnego). `Content-Disposition` z nazwą ASCII i `filename*=UTF-8''…` (RFC 5987).
 5. Pliki użytkownika: bez `podglad` zawsze `application/octet-stream`; przy podglądzie JS jako `text/plain`, HTML jako
    `text/plain` + piaskownica CSP, SVG/XML z piaskownicą CSP (ochrona przed XSS z wgranych plików).
 6. Linki publiczne: ścieżka podrzędna po `OczyscSciezke` i sprawdzeniu, że leży w ścieżce linku; autor linku musi nadal
@@ -40,6 +42,8 @@ Zasady:
 | `sesja.go` | `/api/stan`, `/api/zdrowie`, `/api/kreator` (tylko gdy `CzyPusto`, pod blokadą), logowanie, wylogowanie |
 | `pliki.go` | udziały, lista, szukaj, folder, zmień (pełne ścieżki), usuń do kosza, bramka `dostepDoUdzialu` |
 | `pobieranie.go` | pobierz, ZIP (GET z powtarzanym `sciezka`, POST), `pisarzTransferu`, Content-Disposition |
+| `pobrania_kawalkami.go` | pobieranie kawałkami (`X-Pobranie-Id`): jeden transfer na pobranie, limit na konto, sprzątanie bezczynnych (60 s; przy żądaniu i tykaczem co 10 s) |
+| `test_lacza.go` | `GET /api/test-lacza?bajty=N`: losowy bufor 1 MB w pętli, limit równoległych testów na konto |
 | `wgrywanie.go` | wgrywanie w kawałkach, wznowienie (`RozmiarKawalkow`), foldery nadrzędne, nagłówek `X-Rozmiar-Calkowity` |
 | `wgrania.go` | aktywne wgrania: jeden transfer na plik, sprzątanie porzuconych (60 s; przy żądaniu i tykaczem co 10 s, gorutyna tylko gdy są aktywne) |
 | `ciasteczko_linku.go` | klucz HMAC, ciasteczko linku publicznego (wydanie, sprawdzenie), `otworzLink` (hasło albo ciasteczko) |
@@ -55,7 +59,7 @@ Zasady:
 | `konto.go` | `/api/konta/urzadzenia` (bieżąca przez `konta.IDSesji`) |
 
 Stałe: `wewn/konfiguracja/http.go` (ciasteczko, CSRF, CSP, limity JSON/kawałka/szukania/dziennika, okresy SSE, cache,
-wzór nazwy z hashem, rozszerzenia gzip, prefiksy adresów, kroki statystyk).
+wzór nazwy z hashem, rozszerzenia gzip, prefiksy adresów, kroki statystyk, pobieranie kawałkami, test łącza).
 
 ## Testy (`go test ./wewn/http/...`, prawdziwe usługi w `t.TempDir()`, atrapy dziennika, sieci i tykacza)
 
@@ -100,3 +104,42 @@ Mutacje fali 2: filtr mapy, nil usług, odświeżanie indeksu, nagłówek cache 
   wznowienie, zły kawałek, zły nagłówek; przerwanie admina; brak własnego wpisu „wgranie”), `ciasteczko_linku_test.go`
   (atrybuty, dobre/złe/wygasłe/podrobione/innego linku, limit linku, podfolder poza linkiem = 400, ZIP). Mutacje
   (test czerwony): podpis HMAC, id w podpisie, wygasanie ciasteczka, limit linku przy ciasteczku, próg 60 s, sprzątanie.
+
+## Szybkie pobieranie i test łącza (0.3)
+
+Powód: na dalekiej trasie (Polska → UK przez WireGuard) jedno połączenie TCP daje ułamek łącza (np. 1,5 MB/s przy
+25 MB/s). Interfejs ściąga plik kilkoma równoległymi żądaniami `Range` z tym samym `X-Pobranie-Id`.
+
+- `GET /api/pobierz` z `X-Pobranie-Id` (16–64 znaki `[A-Za-z0-9_-]`, inaczej 400): bramka `CzyWolno` przy KAŻDYM
+  kawałku (jak bez nagłówka). Klucz pobrania: login + id + udział + ścieżka (ten sam id innego konta albo do innego
+  pliku = osobne, niezależne pobranie). Pierwszy kawałek z odpowiedzią 200/206 zakłada transfer `pobranie`
+  z rozmiarem CAŁEGO pliku; kolejne piszą do niego (`PiszDo`, licznik rejestru atomowy) i dodają bajty do wspólnej
+  sumy (`atomic.Int64`). Koniec: gdy żaden kawałek się nie wysyła, a suma ≥ rozmiar = `ok`; błąd odczytu z dysku =
+  `blad`; brak nowego kawałka przez `CzasBezczynnosciPobraniaKawalkami` (60 s) = `przerwane` (albo `ok`, gdy suma
+  ≥ rozmiar), sprawdzane przy każdym kawałku i tykaczem `OkresSprzataniaPobranKawalkami` (10 s, gorutyna tylko gdy są
+  aktywne). Rozłączenie jednego kawałka nie kończy pobrania (interfejs może go ponowić).
+- Przerwanie przez administratora (`DELETE /api/transfery`): kawałki w trakcie dostają błąd zapisu, transfer kończy się
+  od razu wynikiem `przerwane`, a wpis zostaje w pamięci do upływu bezczynności, więc kolejne kawałki tego pobrania
+  dostają 409 (zamiast cichego nowego transferu).
+- Limit: najwyżej `MaksPobranKawalkamiNaUzytkownika` (32) aktywnych pobrań kawałkami na konto; nowe ponad limit = 429
+  (kolejne kawałki istniejących pobrań przechodzą).
+- Dziennik: jeden wpis na całe pobranie, wyłącznie z callbacku `naKoniec` (jedno `Zakoncz` na transfer). Czas we
+  wpisie pobrania zakończonego bezczynnością obejmuje też te 60 s.
+- `GET /api/test-lacza?bajty=N` (tylko zalogowani): `N` dziesiętnie od `MinTestuLacza` (1 MB) do `LimitTestuLacza`
+  (512 MB), inaczej 400. Odpowiedź: `application/octet-stream`, `Content-Length: N`, `Cache-Control: no-store`, bez
+  `Content-Encoding` (gzip w `statyczne.go` dotyczy tylko plików interfejsu). Dane: jeden losowy bufor
+  `RozmiarDanychTestuLacza` (1 MB, `crypto/rand`, tworzony raz) wysyłany w pętli. Najwyżej
+  `MaksRownoleglychTestowLacza` (16) naraz na konto (licznik pod blokadą, zwalniany `defer`), nadmiar 429. Nie trafia do
+  transferów ani dziennika.
+- Wydajność jednego połączenia: `pisarzTransferu.ReadFrom` kopiuje buforem `RozmiarBuforaPobierania` (256 KB, pula
+  `sync.Pool`) zamiast domyślnych 32 KB z `io.CopyN` w `ServeContent`. Pomiar `BenchmarkPobieranieTLS`
+  (`wydajnosc_pobierania_test.go`, httptest + TLS, plik 64 MB, loopback, Ryzen 5 3600): przed ok. 640 MB/s, po ok.
+  720 MB/s (+12%). Serwer nie jest wąskim gardłem na trasie 1,5 MB/s; ograniczenie to okno TCP przy dużym RTT, stąd
+  równoległe kawałki.
+- Testy: `pobrania_kawalkami_test.go` (tabela: 4 i 8 równoległych kawałków = 1 transfer, suma = rozmiar, jeden
+  callback; bez nagłówka = osobne; inny login / inny plik z tym samym id = osobne; porzucone tykaczem i przy żądaniu =
+  `przerwane`; krótsza przerwa nie kończy; 416 bez transferu; złe id 400; limit 429; bramka 403; admin przerywa 4 kawałki
+  w trakcie na prawdziwym serwerze = wszystkie urwane, kolejny kawałek 409, jeden wynik `przerwane`),
+  `test_lacza_test.go` (Content-Length, brak gzip przy `Accept-Encoding: gzip`, dane nieściśliwe, 400, 401, 429, poza
+  transferami i dziennikiem). Wstrzyknięcia (test czerwony, przywrócone): bez grupowania, bez limitu na konto, bez
+  walidacji id, bez blokady po przerwaniu, bez sprzątania, bez warunku sumy, bez limitu testów łącza.

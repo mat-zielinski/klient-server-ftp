@@ -25,6 +25,7 @@ zaznaczona pozycja tłem `aktywny` i akcentem), nagłówek strony z tytułem i k
 | **web-pliki** | `src/strony/Pliki.svelte`, `src/komponenty/pliki/*` (tabela, kafelki, okruszki, podgląd, menu kontekstowe z „Pobierz przez…”, wgrywanie przeciągnij-upuść z wznawianiem, panel „Moje pobrania”) |
 | **web-transfery** | `src/strony/Pulpit.svelte`, `src/strony/Dziennik.svelte`, `src/komponenty/transfery/*`, `src/komponenty/wykresy/*` (własne wykresy SVG, bez bibliotek) |
 | **web-admin** | `src/strony/Logowanie.svelte`, `src/strony/Kreator.svelte`, `src/strony/Uzytkownicy.svelte`, `src/strony/Ustawienia.svelte`, `src/strony/Udostepnienia.svelte`, `src/strony/Publiczny.svelte`, `src/komponenty/admin/*` |
+| **web-szybkie** | `src/komponenty/szybkie/*`, `src/strony/TestLacza.svelte` (szybkie pobieranie wieloma połączeniami, Test łącza; opis: [docs/obszary/web-szybkie.md](obszary/web-szybkie.md)) |
 
 `src/api/typy.ts` = kontrakt (sesja główna).
 
@@ -54,13 +55,13 @@ zaznaczona pozycja tłem `aktywny` i akcentem), nagłówek strony z tytułem i k
 | `…/Pusto.svelte` | stan pusty `{ikona, tytul, opis?}` |
 | `src/komponenty/NaglowekStrony.svelte` | `{tytul, podtytul?, ikona? (przed podtytułem), srodek? (snippet: kafle, chowany poniżej progu `waski`), akcje? (snippet: prawy obszar, łamie się pod tytuł)}`; każda strona renderuje go sama u góry; na telefonie sam dokłada przycisk szuflady menu |
 
-Strony (klucz nawigacji → plik): `pulpit` Pulpit (admin), `pliki` Pliki, `dziennik` Dziennik, `udostepnienia`
+Strony (klucz nawigacji → plik): `pulpit` Pulpit (admin), `pliki` Pliki, `dziennik` Dziennik, `test-lacza` TestLacza, `udostepnienia`
 Udostepnienia, `uzytkownicy` Uzytkownicy (admin), `ustawienia` Ustawienia (admin). Bez sesji: `Logowanie`,
 w trybie kreatora `Kreator`, pod `/s/<id>` `Publiczny`. Każda strona: `export default`, bez właściwości.
 
 ## Pobieranie przez wybrany protokół (prawy przycisk)
 
-Menu kontekstowe pliku (web-pliki): Otwórz / Podgląd, **Pobierz przez… ▸** (podmenu z `GET /api/protokoly`:
+Menu kontekstowe pliku (web-pliki): Otwórz / Podgląd, **Pobierz przez… ▸** (najpierw „Szybkie pobieranie (wiele połączeń)” dla plików od 20 MB w Chrome i Edge, potem podmenu z `GET /api/protokoly`:
 Przeglądarka HTTPS, Klient FTP (FTPS) z adresem do skopiowania i instrukcją, Kopiuj link bezpośredni, Jako ZIP,
 Link publiczny…), Kopiuj ścieżkę, Zmień nazwę, Usuń, Właściwości. Opcja niedostępna = wyszarzona z powodem w opisie.
 

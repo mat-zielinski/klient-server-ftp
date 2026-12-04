@@ -9,6 +9,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"sync"
 
 	"skrytka/wewn/konfiguracja"
 	"skrytka/wewn/rdzen"
@@ -21,6 +22,8 @@ type zadaniePobrania struct {
 	udzial  string
 	sciezka string
 	podglad bool
+	// kawalek: żądanie należy do pobrania kawałkami (nagłówek X-Pobranie-Id); nil = osobny transfer.
+	kawalek *kawalekPobrania
 }
 
 // pobierz: GET /api/pobierz?udzial&sciezka[&podglad=1].
@@ -30,9 +33,14 @@ func (s *serwer) pobierz(w nethttp.ResponseWriter, r *nethttp.Request, u rdzen.U
 		s.blad(w, r, err)
 		return
 	}
-	s.wyslijPlik(w, r, zadaniePobrania{
+	z := zadaniePobrania{
 		kto: u.Login, udzial: udzial, sciezka: sciezka, podglad: r.URL.Query().Get("podglad") == "1",
-	})
+	}
+	if id := r.Header.Get(konfiguracja.NaglowekIdPobrania); id != "" {
+		s.pobierzKawalek(w, r, u, z, id)
+		return
+	}
+	s.wyslijPlik(w, r, z)
 }
 
 // wyslijPlik: http.ServeContent (Range, ETag, If-Modified-Since), bajty liczone przez transfery
@@ -44,6 +52,9 @@ func (s *serwer) wyslijPlik(w nethttp.ResponseWriter, r *nethttp.Request, z zada
 		return
 	}
 	defer func() { _ = f.Close() }() // celowo: plik tylko do odczytu, błąd zamknięcia bez znaczenia
+	if z.kawalek != nil {
+		z.kawalek.rozmiarPliku = wpis.Rozmiar
+	}
 	h := w.Header()
 	typ, aktywny := typZawartosci(wpis.Nazwa, z.podglad)
 	h.Set("Content-Type", typ)
@@ -178,6 +189,11 @@ func (p *pisarzTransferu) rozpocznij() {
 	if rozmiar < 0 {
 		rozmiar = 0
 	}
+	if p.z.kawalek != nil {
+		p.t = p.s.transferKawalka(p.z.kawalek, p.r, p.z.udzial, p.z.sciezka)
+		p.cel = p.t.PiszDo(p.ResponseWriter)
+		return
+	}
 	p.t = p.s.transfery.Rozpocznij(transfery.Stan{
 		Kto: p.z.kto, IP: adresIP(p.r), Protokol: protokol(p.r), Kierunek: transfery.KierunekPobranie,
 		Udzial: p.z.udzial, Sciezka: p.z.sciezka, Rozmiar: rozmiar,
@@ -194,10 +210,32 @@ func (p *pisarzTransferu) Write(b []byte) (int, error) {
 	}
 	n, err := p.cel.Write(b)
 	p.bajty += int64(n)
+	if p.z.kawalek != nil && n > 0 {
+		p.z.kawalek.a.wyslano.Add(int64(n))
+	}
 	if err != nil && p.bladZap == nil {
 		p.bladZap = err
 	}
 	return n, err
+}
+
+// buforyPobierania: bufory RozmiarBuforaPobierania wielokrotnego użytku (ReadFrom).
+var buforyPobierania = sync.Pool{New: func() any {
+	b := make([]byte, konfiguracja.RozmiarBuforaPobierania)
+	return &b
+}}
+
+// tylkoZapis ukrywa ReadFrom (inaczej io.CopyBuffer wróciłby do ReadFrom).
+type tylkoZapis struct{ w io.Writer }
+
+func (t tylkoZapis) Write(b []byte) (int, error) { return t.w.Write(b) }
+
+// ReadFrom: io.CopyN z http.ServeContent kopiuje przez nas większym buforem niż domyślne 32 KB
+// (mniej zapisów do TLS i mniej wywołań licznika transferu).
+func (p *pisarzTransferu) ReadFrom(src io.Reader) (int64, error) {
+	b := buforyPobierania.Get().(*[]byte)
+	defer buforyPobierania.Put(b)
+	return io.CopyBuffer(tylkoZapis{p}, src, *b)
 }
 
 // wynik: ok, gdy wysłano wszystko; przerwane przy rozłączeniu, przerwaniu przez admina albo braku bajtów.
@@ -223,6 +261,12 @@ func (p *pisarzTransferu) zakoncz() {
 		return
 	}
 	wynik := p.wynik()
+	if k := p.z.kawalek; k != nil {
+		// Wspólny transfer zamyka koniecKawalkaPobrania (jeden wpis na całe pobranie).
+		k.wynik = wynik
+		k.przerwanyPrzezAdmina = errors.Is(p.bladZap, transfery.ErrPrzerwany)
+		return
+	}
 	p.t.Zakoncz(wynik)
 }
 

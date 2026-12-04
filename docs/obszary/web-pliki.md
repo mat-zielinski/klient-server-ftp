@@ -40,7 +40,7 @@ dostępny (bez wpisu w historii).
    Obrazy: najpierw miniatura `m` (rozmyta), potem pełny plik; przybliżanie kółkiem (do 8×) i podwójnym kliknięciem
    (2,5×), przesuwanie przeciąganiem, pełny ekran (przycisk lub F, w pełnym ekranie strzałki i licznik),
    wstępne ładowanie sąsiednich obrazów. Strzałki ← → i licznik „3 / 120” po plikach z podglądem.
-9. **Akcje** (`AkcjePlikow` + `menu.ts` + wspólne `MenuKontekstowe`): Otwórz / Podgląd, **Pobierz przez… ▸**
+9. **Akcje** (`AkcjePlikow` + `menu.ts` + wspólne `MenuKontekstowe`): Otwórz / Podgląd, **Pobierz przez… ▸** (pierwsza pozycja dla plików od 20 MB: „Szybkie pobieranie (wiele połączeń)”, opis w [web-szybkie.md](web-szybkie.md))
    (GET `/api/protokoly`, najpierw „Wczytywanie…”; niedostępne wyszarzone z `powod`), Kopiuj ścieżkę, Zmień nazwę,
    Usuń, Właściwości; kilka zaznaczonych: ZIP i Usuń; puste miejsce: Nowy folder, Wgraj, Odśwież, Zaznacz wszystko.
    - Przeglądarka HTTPS i Jako ZIP: pobranie adresu z odpowiedzi.
@@ -57,7 +57,7 @@ dostępny (bez wpisu w historii).
     i upuść (także całe foldery; serwer tworzy podfoldery) i przycisk Wgraj. Kawałki 8 MB przez PUT `/api/wgraj`
     (XHR, postęp wewnątrz kawałka), wznowienie z GET `/api/wgraj`, 2 pliki naraz, 3 ponowienia kawałka po błędzie
     sieci. 409 = „Istnieje” z Nadpisz / Pomiń; błąd = Wznów. Udane wgranie odświeża listę.
-11. **Moje pobrania** (`MojePobrania`, `MiniWykres`): `sluchajTransferow`, tylko transfery z
+11. **Moje pobrania** (`MojePobrania`, `MiniWykres`; także szybkie pobrania z pigułką „Szybkie ×N” i Anuluj, a ich transfer z SSE jest wtedy ukryty): `sluchajTransferow`, tylko transfery z
     `kto === sesja.stan.uzytkownik.login`; nazwa, pigułka protokołu, `PasekPostepu`, prędkość, pozostały czas,
     mini wykres SVG z 60 s. Zakończone pokazują wynik i znikają po 6 s. Panel zwijany, widoczny tylko przy transferach.
 12. **Stany puste i błędy**: brak udziałów, błąd udziałów (Ponów), folder 404, 403, inny błąd (Ponów), pusty folder,

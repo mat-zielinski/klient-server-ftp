@@ -96,7 +96,7 @@ func (a *atrapaTykacza) kanal(okres time.Duration) chan time.Time {
 
 // srodowisko: prawdziwe usługi w t.TempDir(), atrapy dziennika, sieci i zegara.
 type srodowisko struct {
-	t        *testing.T
+	t        testing.TB
 	s        *serwer
 	h        nethttp.Handler
 	katalog  string
@@ -112,7 +112,7 @@ type srodowisko struct {
 }
 
 // Udziały: Filmy (jan: odczyt), Tajne (jan: brak), Wspolne (jan: zapis), Archiwum tylko do odczytu.
-func noweSrodowisko(t *testing.T, zKontami bool) *srodowisko {
+func noweSrodowisko(t testing.TB, zKontami bool) *srodowisko {
 	t.Helper()
 	kat := t.TempDir()
 	udzialy := []konfiguracja.Udzial{}

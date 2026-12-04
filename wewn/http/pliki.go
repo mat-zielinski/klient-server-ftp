@@ -14,6 +14,7 @@ func (s *serwer) trasyPlikow(m *nethttp.ServeMux) {
 	m.HandleFunc("GET /api/lista", s.zalogowany(s.lista))
 	m.HandleFunc("GET /api/szukaj", s.zalogowany(s.szukaj))
 	m.HandleFunc("GET /api/pobierz", s.zalogowany(s.pobierz))
+	m.HandleFunc("GET /api/test-lacza", s.zalogowany(s.testLacza))
 	m.HandleFunc("GET /api/zip", s.zalogowany(s.zipGet))
 	m.HandleFunc("POST /api/zip", s.zalogowany(s.zipPost))
 	m.HandleFunc("GET /api/protokoly", s.zalogowany(s.protokoly))

@@ -86,6 +86,21 @@ Na stronie Pliki w prawym dolnym rogu jest panel **„Moje pobrania”** (można
 wykres prędkości z ostatniej minuty. Widzisz tylko swoje pobrania. Właściciel serwera widzi wszystkie pobrania
 i w razie potrzeby może je przerwać.
 
+## 6. Wolne pobieranie z zagranicy
+
+Na dalekiej trasie (np. serwer w Polsce, Ty w Wielkiej Brytanii) jedno połączenie często osiąga tylko ułamek
+Twojego łącza, nawet gdy obie strony mają szybki internet.
+
+1. Otwórz stronę **Test łącza** (menu po lewej) i kliknij **Zmierz** (ok. 20 s). Zobaczysz prędkość jednego
+   połączenia, 8 połączeń naraz i opóźnienie.
+2. Jeśli 8 połączeń jest wyraźnie szybsze: pobieraj duże pliki przez prawy przycisk → „Pobierz przez…” →
+   **„Szybkie pobieranie (wiele połączeń)”** (pliki od 20 MB). Wybierz miejsce zapisu; postęp widać w panelu
+   „Moje pobrania”. Działa w **Chrome i Edge** (w Firefoksie i Safari pozycja jest wyszarzona). Liczbę połączeń
+   (4, 6, 8, 12) zmienisz na stronie Test łącza.
+3. Jeśli obie prędkości są podobne i niskie: ogranicza łącze albo tunel. W WireGuardzie dopisz w sekcji
+   `[Interface]` linię `MTU = 1380`, zapisz, wyłącz i włącz tunel, zmierz jeszcze raz.
+4. Przycisk **Kopiuj wynik** kopiuje wynik pomiaru: wyślij go właścicielowi serwera.
+
 ## Najczęstsze problemy
 
 | objaw | co zrobić |
@@ -95,4 +110,5 @@ i w razie potrzeby może je przerwać.
 | odcisk się nie zgadza | nie wchodź, powiadom właściciela serwera |
 | „Zbyt wiele prób logowania” | odczekaj kwadrans, potem wpisz hasło uważnie |
 | pobieranie przerwane | ponów z menedżera pobrań przeglądarki; serwer wznawia od miejsca przerwania |
+| pobieranie bardzo wolne (z daleka, przez tunel) | strona Test łącza i szybkie pobieranie (punkt 6) |
 | FTPS nie łączy | „FTP z jawnym TLS”, port FTPS, tryb pasywny, konto z prawem FTPS |

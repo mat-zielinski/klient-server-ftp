@@ -184,6 +184,10 @@ type serwer struct {
 	publiczny    pamiecAdresuPublicznego
 	// wgrania: aktywne wgrania HTTP (jeden transfer na plik).
 	wgrania wgraniaHTTP
+	// pobrania: aktywne pobrania kawałkami (X-Pobranie-Id, jeden transfer na plik).
+	pobrania pobraniaKawalkami
+	// testyLacza: liczba trwających testów łącza na konto.
+	testyLacza testyLacza
 	// kluczLinkow: losowy klucz HMAC ciasteczek linków publicznych (tylko w pamięci procesu).
 	kluczLinkow []byte
 }

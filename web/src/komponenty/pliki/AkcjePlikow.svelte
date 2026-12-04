@@ -13,6 +13,7 @@
   import { menuTla, menuWielu, menuWpisu, type AkcjeMenu, type StanProtokolow } from './menu'
   import { kopiuj, pobierzAdres } from './narzedzia'
   import * as op from './operacje'
+  import { szybkiePobierz } from '../szybkie/pobieranie.svelte'
 
   let {
     udzial,
@@ -104,6 +105,7 @@
     usun,
     wlasciwosci: (w) => (wlasciwosci = { otwarte: true, wpis: w }),
     zip,
+    szybkie: (w) => void szybkiePobierz(udzial, w),
   }
 
   const pozycje = $derived.by((): PozycjaMenu[] => {

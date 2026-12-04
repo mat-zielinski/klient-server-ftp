@@ -3,6 +3,8 @@ import type { OpcjaProtokolu, Protokoly, Wpis } from '../../api/typy'
 import type { NazwaIkony } from '../../ikony/ikony'
 import type { PozycjaMenu } from '../wspolne/MenuKontekstowe.svelte'
 import { maPodglad } from './rodzaje'
+import { PROG_SZYBKIEGO } from '../szybkie/stale'
+import { liczbaPolaczen, powodNiedostepnosci } from '../szybkie/pobieranie.svelte'
 
 export interface AkcjeMenu {
   otworz: (w: Wpis) => void
@@ -12,6 +14,8 @@ export interface AkcjeMenu {
   usun: (w: Wpis[]) => void
   wlasciwosci: (w: Wpis) => void
   zip: (w: Wpis[]) => void
+  /** Szybkie pobieranie wieloma połączeniami (komponenty/szybkie). */
+  szybkie: (w: Wpis) => void
 }
 
 /** Stan wczytywania opcji protokołów dla menu. */
@@ -25,16 +29,30 @@ const IKONY_PROTOKOLOW: Record<OpcjaProtokolu['id'], NazwaIkony> = {
   publiczny: 'udostepnij',
 }
 
+/** Pozycja „Szybkie pobieranie” dla dużych plików (pierwsza w „Pobierz przez…”); małe pliki i foldery: brak. */
+function pozycjaSzybkiego(w: Wpis, akcje: AkcjeMenu): PozycjaMenu[] {
+  if (w.folder || w.rozmiar < PROG_SZYBKIEGO) return []
+  const powod = powodNiedostepnosci()
+  return [{
+    etykieta: 'Szybkie pobieranie (wiele połączeń)',
+    ikona: 'blyskawica',
+    opis: powod ?? `${liczbaPolaczen()} połączeń naraz. Liczbę zmienisz na stronie Test łącza.`,
+    wylaczona: !!powod,
+    onclick: () => akcje.szybkie(w),
+  }]
+}
+
 function podmenuProtokolow(w: Wpis, p: StanProtokolow, akcje: AkcjeMenu): PozycjaMenu[] {
-  if (p.stan === 'wczytywanie') return [{ etykieta: 'Wczytywanie…', ikona: 'klepsydra', wylaczona: true }]
-  if (p.stan === 'blad') return [{ etykieta: 'Niedostępne', ikona: 'blad', opis: p.komunikat, wylaczona: true }]
-  return p.dane.opcje.map((o) => ({
+  const szybkie = pozycjaSzybkiego(w, akcje)
+  if (p.stan === 'wczytywanie') return [...szybkie, { etykieta: 'Wczytywanie…', ikona: 'klepsydra', wylaczona: true }]
+  if (p.stan === 'blad') return [...szybkie, { etykieta: 'Niedostępne', ikona: 'blad', opis: p.komunikat, wylaczona: true }]
+  return [...szybkie, ...p.dane.opcje.map((o) => ({
     etykieta: o.nazwa,
     ikona: IKONY_PROTOKOLOW[o.id] ?? 'pobierz',
     opis: o.dostepne ? o.opis : o.powod || 'Niedostępne.',
     wylaczona: !o.dostepne,
     onclick: () => akcje.protokol(w, o, p.dane),
-  }))
+  }))]
 }
 
 /** Menu dla jednego wpisu. */

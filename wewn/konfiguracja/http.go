@@ -132,3 +132,31 @@ const (
 	// PrefiksAPILinku: adres API linku publicznego (ścieżka ciasteczka = prefiks + id).
 	PrefiksAPILinku = "/api/publiczny/"
 )
+
+// Szybkie pobieranie: wiele równoległych żądań Range jednego pliku = jeden transfer (docs/api.md, 0.3).
+const (
+	// NaglowekIdPobrania: wspólny identyfikator kawałków jednego pobrania (16–64 znaki [A-Za-z0-9_-]).
+	NaglowekIdPobrania = "X-Pobranie-Id"
+	// MinDlugoscIdPobrania i MaksDlugoscIdPobrania: dozwolona długość identyfikatora.
+	MinDlugoscIdPobrania  = 16
+	MaksDlugoscIdPobrania = 64
+	// CzasBezczynnosciPobraniaKawalkami: brak nowego kawałka przez tyle czasu = koniec pobrania.
+	CzasBezczynnosciPobraniaKawalkami = 60 * time.Second
+	// OkresSprzataniaPobranKawalkami: jak często tykacz szuka porzuconych pobrań kawałkami.
+	OkresSprzataniaPobranKawalkami = 10 * time.Second
+	// MaksPobranKawalkamiNaUzytkownika: najwięcej aktywnych pobrań kawałkami jednego konta (nadmiar 429).
+	MaksPobranKawalkamiNaUzytkownika = 32
+	// RozmiarBuforaPobierania: bufor kopiowania pliku do odpowiedzi (mniej wywołań zapisu TLS niż 32 KB).
+	RozmiarBuforaPobierania = 256 << 10
+)
+
+// Test łącza: GET /api/test-lacza?bajty=N (nieściśliwe dane, bez dziennika i transferów).
+const (
+	// MinTestuLacza i LimitTestuLacza: dozwolony zakres N (bajty).
+	MinTestuLacza   = 1 << 20
+	LimitTestuLacza = 512 << 20
+	// MaksRownoleglychTestowLacza: najwięcej testów naraz na użytkownika (nadmiar 429).
+	MaksRownoleglychTestowLacza = 16
+	// RozmiarDanychTestuLacza: losowy bufor tworzony raz i wysyłany w pętli.
+	RozmiarDanychTestuLacza = 1 << 20
+)

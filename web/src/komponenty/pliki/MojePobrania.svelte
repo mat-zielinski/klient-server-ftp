@@ -1,6 +1,7 @@
 <script lang="ts">
   // Pływający panel „Moje pobrania” (prawy dół, zwijany): transfery użytkownika na żywo z SSE.
   // Każdy: nazwa, protokół, pasek postępu, prędkość, pozostały czas, mini wykres prędkości z 60 s.
+  // Szybkie pobierania (wiele połączeń, komponenty/szybkie) mają własne pozycje; ich transfer z SSE jest ukryty.
   import { onMount } from 'svelte'
   import type { StanTransferu, ZdarzenieTransferu } from '../../api/typy'
   import { sluchajTransferow } from '../../api/transfery'
@@ -12,6 +13,8 @@
   import MiniWykres from './MiniWykres.svelte'
   import { nazwaZeSciezki } from './narzedzia'
   import { DLUGOSC_HISTORII, KLUCZ_PANELU, ZNIKANIE_ZAKONCZONYCH_MS } from './stale'
+  import { szybkie } from '../szybkie/pobieranie.svelte'
+  import PozycjaSzybkiego from '../szybkie/PozycjaSzybkiego.svelte'
 
   interface Pozycja {
     stan: StanTransferu
@@ -22,8 +25,13 @@
   let pozycje = $state<Pozycja[]>([])
   let zwiniety = $state(localStorage.getItem(KLUCZ_PANELU) === '1')
 
-  const aktywne = $derived(pozycje.filter((p) => !p.wynik))
-  const laczna = $derived(aktywne.reduce((s, p) => s + p.stan.predkosc_bps, 0))
+  const widoczne = $derived(pozycje.filter((p) => !szybkie.zakrywa(p.stan.udzial, p.stan.sciezka)))
+  const aktywne = $derived(widoczne.filter((p) => !p.wynik))
+  const szybkieTrwajace = $derived(szybkie.trwajace)
+  const liczbaAktywnych = $derived(aktywne.length + szybkieTrwajace.length)
+  const laczna = $derived(
+    aktywne.reduce((s, p) => s + p.stan.predkosc_bps, 0) + szybkieTrwajace.reduce((s, p) => s + p.predkosc, 0),
+  )
 
   const WYNIKI = {
     ok: { stan: 'ok', tekst: 'Zakończono' },
@@ -63,13 +71,13 @@
   }
 </script>
 
-{#if pozycje.length}
+{#if widoczne.length || szybkie.lista.length}
   <section class="panel" class:zwiniety aria-label="Moje pobrania">
     <button class="naglowek" onclick={przelacz} aria-expanded={!zwiniety}>
       <Ikona nazwa="pobierz" rozmiar="s" />
       <span class="tytul">Moje pobrania</span>
-      <span class="licznik">{aktywne.length}</span>
-      {#if aktywne.length}
+      <span class="licznik">{liczbaAktywnych}</span>
+      {#if liczbaAktywnych}
         <span class="opis">{predkosc(laczna)}</span>
       {/if}
       <span class="odstep"></span>
@@ -77,7 +85,10 @@
     </button>
     {#if !zwiniety}
       <ul class="lista">
-        {#each pozycje as p (p.stan.id)}
+        {#each szybkie.lista as s (s.id)}
+          <PozycjaSzybkiego p={s} />
+        {/each}
+        {#each widoczne as p (p.stan.id)}
           {@const u = p.stan.rozmiar > 0 ? p.stan.przeslano / p.stan.rozmiar : null}
           <li class="pozycja">
             <div class="wiersz">
