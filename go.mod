@@ -4,8 +4,8 @@ go 1.27
 
 require (
 	fyne.io/systray v1.12.2
-	github.com/fclairamb/ftpserverlib v0.33.3
-	github.com/spf13/afero v1.15.0
+	github.com/fclairamb/ftpserverlib v0.34.0
+	github.com/spf13/afero v1.16.0
 	golang.org/x/crypto v0.59.0
 	golang.org/x/image v0.48.0
 	golang.org/x/sys v0.50.0
