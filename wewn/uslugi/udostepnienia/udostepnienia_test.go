@@ -26,7 +26,9 @@ func (z *zegar) przesun(d time.Duration) {
 	z.t = z.t.Add(d)
 }
 
-var poczatek = time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
+// poczatek: start zegara testów liczony od bieżącej chwili. Część testów otwiera plik linków ponownie z prawdziwym
+// zegarem (Otworz sprząta wygasłe), więc sztywna data sprzed ponad 7 dni (domyślna ważność) psuła je z upływem czasu.
+var poczatek = time.Now().UTC().Truncate(time.Second)
 
 func nowe(t *testing.T) (*Udostepnienia, *zegar, string) {
 	t.Helper()
